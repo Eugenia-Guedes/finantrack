@@ -1,30 +1,39 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:finantrack/main.dart';
+import 'package:finantrack/app.dart';
+import 'package:finantrack/core/theme/theme_provider.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Exibe a tela inicial do FinanTrack', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: FinanTrackApp()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('FinanTrack'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Bem-vindo ao FinanTrack!'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Suas finanças, sob controle.'), findsOneWidget);
+  });
+
+  test('Alterna entre os temas claro e escuro', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(container.read(themeProvider), ThemeMode.system);
+
+    container.read(themeProvider.notifier).toggleTheme(true);
+
+    expect(container.read(themeProvider), ThemeMode.dark);
+
+    container.read(themeProvider.notifier).toggleTheme(false);
+
+    expect(container.read(themeProvider), ThemeMode.light);
+
+    container.read(themeProvider.notifier).setSystemTheme();
+
+    expect(container.read(themeProvider), ThemeMode.system);
   });
 }
