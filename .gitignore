@@ -46,3 +46,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment configuration
+/config/env.json
+.env
+.env.*
+!.env.example
+
+# Integration test credentials
+/config/test.env.json
