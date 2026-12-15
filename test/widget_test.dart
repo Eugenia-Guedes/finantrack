@@ -19,9 +19,11 @@ void main() {
     testWidgets('Exibe a tela inicial corretamente', (tester) async {
       await loadApp(tester);
 
-      expect(find.text('Bem-vindo ao FinanTrack!'), findsOneWidget);
+      expect(find.text('Visão geral'), findsOneWidget);
 
-      expect(find.text('Suas finanças, sob controle.'), findsOneWidget);
+      expect(find.text('Acompanhe sua saúde financeira'), findsOneWidget);
+
+      expect(find.text('Dados demonstrativos'), findsOneWidget);
     });
   });
 
