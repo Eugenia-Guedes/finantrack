@@ -34,11 +34,13 @@ void main() {
         ),
       );
 
-      expect(find.text('Saldo disponível'), findsOneWidget);
+      expect(find.text('Saldo acumulado'), findsOneWidget);
+
+      expect(find.text('Resultado do mês'), findsOneWidget);
 
       expect(find.text(CurrencyFormatter.format(4850)), findsOneWidget);
 
-      expect(find.text('64.7%'), findsOneWidget);
+      expect(find.text('64,7%'), findsOneWidget);
 
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     });
@@ -148,7 +150,16 @@ void main() {
       expect(find.text('Internet'), findsOneWidget);
       expect(find.text('Restaurante'), findsOneWidget);
 
-      expect(find.byType(ListTile), findsNWidgets(5));
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key as ValueKey<String>).value.startsWith(
+                'recent-transaction-',
+              ),
+        ),
+        findsNWidgets(5),
+      );
     });
 
     testWidgets('Exibe mensagem quando não existem transações', (tester) async {
