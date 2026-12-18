@@ -6,10 +6,11 @@ import 'package:finantrack/app.dart';
 import 'package:finantrack/core/router/app_router.dart';
 import 'package:finantrack/core/theme/theme_provider.dart';
 import 'package:finantrack/features/auth/presentation/providers/auth_provider.dart';
+import 'package:finantrack/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:finantrack/features/transactions/presentation/providers/transaction_provider.dart';
+import 'package:finantrack/features/categories/presentation/providers/category_provider.dart';
 
 import 'features/auth/fakes/fake_auth_repository.dart';
-
-import 'package:finantrack/features/auth/presentation/providers/auth_session_provider.dart';
 
 Future<ProviderContainer> loadApp(
   WidgetTester tester, {
@@ -22,7 +23,11 @@ Future<ProviderContainer> loadApp(
   }
 
   final container = ProviderContainer(
-    overrides: [authRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repository),
+      transactionsProvider.overrideWith((ref) async => []),
+      categoriesProvider.overrideWith((ref) async => []),
+    ],
   );
 
   addTearDown(() async {
@@ -52,7 +57,7 @@ void main() {
 
       expect(find.text('Acompanhe sua saúde financeira'), findsOneWidget);
 
-      expect(find.text('Dados demonstrativos'), findsOneWidget);
+      expect(find.text('Resumo do mês atual'), findsOneWidget);
     });
   });
 

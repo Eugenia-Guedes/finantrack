@@ -27,9 +27,131 @@ class RecentTransactionsList extends StatelessWidget {
         return Icons.medical_services_outlined;
       case 'Lazer':
         return Icons.movie_outlined;
+      case 'Educação':
+        return Icons.school_outlined;
+      case 'Compras':
+        return Icons.shopping_bag_outlined;
+      case 'Viagens':
+        return Icons.flight_outlined;
+      case 'Assinaturas':
+        return Icons.subscriptions_outlined;
+      case 'Impostos':
+        return Icons.account_balance_outlined;
       default:
         return Icons.receipt_long_outlined;
     }
+  }
+
+  Widget _buildTransaction(
+    BuildContext context,
+    RecentTransaction transaction,
+  ) {
+    final theme = Theme.of(context);
+
+    final color = transaction.isIncome ? AppColors.income : AppColors.expense;
+
+    final sign = transaction.isIncome ? '+' : '-';
+
+    final amount = '$sign ${CurrencyFormatter.format(transaction.amount)}';
+
+    final date = DateFormat('dd/MM/yyyy').format(transaction.date);
+
+    final categoryIcon = Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(_getCategoryIcon(transaction), color: color, size: 22),
+    );
+
+    final description = Text(
+      transaction.description,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+    );
+
+    final details = Text(
+      '${transaction.category} • $date',
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall,
+    );
+
+    final amountWidget = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Text(
+        amount,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: color,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+
+    return Padding(
+      key: ValueKey('recent-transaction-${transaction.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 420;
+
+          if (isCompact) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                categoryIcon,
+
+                const SizedBox(width: 12),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      description,
+
+                      const SizedBox(height: 4),
+
+                      details,
+
+                      const SizedBox(height: 8),
+
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: amountWidget,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              categoryIcon,
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [description, const SizedBox(height: 4), details],
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              Expanded(flex: 2, child: amountWidget),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -49,6 +171,7 @@ class RecentTransactionsList extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('Últimas transações', style: theme.textTheme.titleLarge),
+
                 TextButton(
                   onPressed: () {
                     context.go('/transactions');
@@ -57,58 +180,37 @@ class RecentTransactionsList extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 12),
+
             if (transactions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('Nenhuma transação registrada')),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.receipt_long_outlined,
+                        size: 48,
+                        color: theme.colorScheme.outline,
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      const Text(
+                        'Nenhuma transação registrada',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               )
             else
-              ...transactions.map((transaction) {
-                final color = transaction.isIncome
-                    ? AppColors.income
-                    : AppColors.expense;
+              for (var index = 0; index < transactions.length; index++) ...[
+                _buildTransaction(context, transactions[index]),
 
-                final sign = transaction.isIncome ? '+' : '-';
-
-                return Column(
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          _getCategoryIcon(transaction),
-                          color: color,
-                        ),
-                      ),
-                      title: Text(
-                        transaction.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '${transaction.category} • '
-                        '${DateFormat('dd/MM').format(transaction.date)}',
-                      ),
-                      trailing: Text(
-                        '$sign ${CurrencyFormatter.format(transaction.amount)}',
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    if (transaction != transactions.last)
-                      const Divider(height: 1),
-                  ],
-                );
-              }),
+                if (index < transactions.length - 1) const Divider(height: 1),
+              ],
           ],
         ),
       ),
