@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import 'package:finantrack/core/theme/app_colors.dart';
 import 'package:finantrack/features/categories/presentation/providers/category_provider.dart';
+import 'package:finantrack/features/categories/presentation/utils/category_catalog.dart';
 import 'package:finantrack/features/transactions/domain/models/financial_transaction.dart';
 import 'package:finantrack/features/transactions/domain/models/transaction_input.dart';
 import 'package:finantrack/features/transactions/domain/models/transaction_type.dart';
@@ -400,9 +401,23 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                             items: items.map((category) {
                               return DropdownMenuItem<String>(
                                 value: category.id,
-                                child: Text(
-                                  category.name,
-                                  overflow: TextOverflow.ellipsis,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      CategoryCatalog.iconFor(category.icon),
+                                      color: CategoryCatalog.colorFor(
+                                        category.color,
+                                      ),
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        category.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             }).toList(),

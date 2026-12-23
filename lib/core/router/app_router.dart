@@ -18,6 +18,7 @@ import '../../features/settings/presentation/settings_screen.dart';
 
 import '../../shared/widgets/main_scaffold.dart';
 import 'router_refresh_notifier.dart';
+import '../../features/categories/presentation/screens/categories_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = RouterRefreshNotifier();
@@ -107,6 +108,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/transactions',
             name: 'transactions',
             builder: (context, state) => const TransactionsScreen(),
+          ),
+          GoRoute(
+            path: '/categories',
+            builder: (context, state) => const CategoriesScreen(),
           ),
           GoRoute(
             path: '/reports',

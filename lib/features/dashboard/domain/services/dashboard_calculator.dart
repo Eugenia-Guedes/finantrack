@@ -189,12 +189,14 @@ class DashboardCalculator {
 
     return List.unmodifiable(
       sorted.take(5).map((transaction) {
+        final category = categoryMap[transaction.categoryId];
+
         return recent.RecentTransaction(
           id: transaction.id,
           description: transaction.description,
-          category:
-              categoryMap[transaction.categoryId]?.name ??
-              'Categoria desconhecida',
+          category: category?.name ?? 'Categoria desconhecida',
+          categoryIcon: category?.icon ?? 'category',
+          categoryColor: category?.color ?? '#94A3B8',
           amount: transaction.amount,
           date: transaction.transactionDate,
           type: transaction.isIncome

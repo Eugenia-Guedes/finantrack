@@ -16,14 +16,36 @@ import 'package:finantrack/features/transactions/presentation/screens/transactio
 import 'package:finantrack/features/transactions/presentation/widgets/delete_transaction_dialog.dart';
 import 'package:finantrack/features/auth/presentation/providers/auth_provider.dart';
 
-class TransactionsScreen extends ConsumerWidget {
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
+
+  @override
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  int _sessionVersion = 0;
 
   Future<void> _openForm(
     BuildContext context,
     WidgetRef ref, {
     FinancialTransaction? transaction,
   }) async {
+    final userId = ref.read(currentUserProvider)?.id;
+    final sessionVersion = _sessionVersion;
+
+    if (userId == null) {
+      return;
+    }
+
+    if (transaction != null && transaction.userId != userId) {
+      return;
+    }
+
+    if (ref.read(transactionControllerProvider).isLoading) {
+      return;
+    }
+
     ref.read(transactionControllerProvider.notifier).clearError();
 
     final result = await Navigator.of(context).push<bool>(
@@ -33,6 +55,11 @@ class TransactionsScreen extends ConsumerWidget {
     );
 
     if (!context.mounted || result != true) {
+      return;
+    }
+
+    if (_sessionVersion != sessionVersion ||
+        ref.read(currentUserProvider)?.id != userId) {
       return;
     }
 
@@ -54,6 +81,7 @@ class TransactionsScreen extends ConsumerWidget {
     FinancialTransaction transaction,
   ) async {
     final currentUser = ref.read(currentUserProvider);
+    final sessionVersion = _sessionVersion;
 
     if (currentUser == null || currentUser.id != transaction.userId) {
       return;
@@ -73,7 +101,11 @@ class TransactionsScreen extends ConsumerWidget {
 
     final activeUser = ref.read(currentUserProvider);
 
-    if (activeUser?.id != currentUser.id) {
+    if (_sessionVersion != sessionVersion || activeUser?.id != currentUser.id) {
+      return;
+    }
+
+    if (ref.read(transactionControllerProvider).isLoading) {
       return;
     }
 
@@ -87,7 +119,8 @@ class TransactionsScreen extends ConsumerWidget {
       return;
     }
 
-    if (ref.read(currentUserProvider)?.id != currentUser.id) {
+    if (_sessionVersion != sessionVersion ||
+        ref.read(currentUserProvider)?.id != currentUser.id) {
       return;
     }
 
@@ -115,7 +148,16 @@ class TransactionsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    ref.listen(currentUserProvider.select((user) => user?.id), (
+      previous,
+      next,
+    ) {
+      if (previous != next) {
+        _sessionVersion++;
+      }
+    });
+
     final theme = Theme.of(context);
 
     final operation = ref.watch(transactionControllerProvider);
