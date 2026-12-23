@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/models/recent_transaction.dart';
+import '../../../categories/presentation/utils/category_catalog.dart';
 
 class RecentTransactionsList extends StatelessWidget {
   final List<RecentTransaction> transactions;
@@ -12,34 +13,7 @@ class RecentTransactionsList extends StatelessWidget {
   const RecentTransactionsList({super.key, required this.transactions});
 
   IconData _getCategoryIcon(RecentTransaction transaction) {
-    if (transaction.isIncome) {
-      return Icons.work_outline;
-    }
-
-    switch (transaction.category) {
-      case 'Alimentação':
-        return Icons.shopping_cart_outlined;
-      case 'Transporte':
-        return Icons.directions_car_outlined;
-      case 'Moradia':
-        return Icons.home_outlined;
-      case 'Saúde':
-        return Icons.medical_services_outlined;
-      case 'Lazer':
-        return Icons.movie_outlined;
-      case 'Educação':
-        return Icons.school_outlined;
-      case 'Compras':
-        return Icons.shopping_bag_outlined;
-      case 'Viagens':
-        return Icons.flight_outlined;
-      case 'Assinaturas':
-        return Icons.subscriptions_outlined;
-      case 'Impostos':
-        return Icons.account_balance_outlined;
-      default:
-        return Icons.receipt_long_outlined;
-    }
+    return CategoryCatalog.iconFor(transaction.categoryIcon);
   }
 
   Widget _buildTransaction(
@@ -49,6 +23,8 @@ class RecentTransactionsList extends StatelessWidget {
     final theme = Theme.of(context);
 
     final color = transaction.isIncome ? AppColors.income : AppColors.expense;
+
+    final categoryColor = CategoryCatalog.colorFor(transaction.categoryColor);
 
     final sign = transaction.isIncome ? '+' : '-';
 
@@ -60,10 +36,14 @@ class RecentTransactionsList extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: categoryColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(_getCategoryIcon(transaction), color: color, size: 22),
+      child: Icon(
+        _getCategoryIcon(transaction),
+        color: categoryColor,
+        size: 22,
+      ),
     );
 
     final description = Text(

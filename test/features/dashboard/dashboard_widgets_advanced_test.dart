@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:finantrack/core/utils/currency_formatter.dart';
+import 'package:finantrack/core/theme/app_colors.dart';
 import 'package:finantrack/features/dashboard/domain/models/financial_summary.dart';
 import 'package:finantrack/features/dashboard/domain/models/monthly_balance.dart';
 import 'package:finantrack/features/dashboard/domain/models/category_expense.dart';
@@ -48,6 +49,8 @@ void main() {
     double amount = 150,
     TransactionType type = TransactionType.expense,
     DateTime? date,
+    String categoryIcon = 'restaurant',
+    String categoryColor = '#3B82F6',
   }) {
     return RecentTransaction(
       id: id,
@@ -56,6 +59,8 @@ void main() {
       amount: amount,
       type: type,
       date: date ?? DateTime(2026, 12, 18),
+      categoryIcon: categoryIcon,
+      categoryColor: categoryColor,
     );
   }
 
@@ -570,6 +575,8 @@ void main() {
             createTransaction(
               description: 'Salário',
               category: 'Salário',
+              categoryIcon: 'wallet',
+              categoryColor: '#10B981',
               amount: 7500,
               type: TransactionType.income,
             ),
@@ -579,7 +586,7 @@ void main() {
 
       expect(find.text('+ ${CurrencyFormatter.format(7500)}'), findsOneWidget);
 
-      expect(find.byIcon(Icons.work_outline), findsOneWidget);
+      expect(find.byIcon(Icons.wallet), findsOneWidget);
     });
 
     testWidgets('Exibe sinal negativo para despesas', (tester) async {
@@ -590,7 +597,7 @@ void main() {
 
       expect(find.text('- ${CurrencyFormatter.format(400)}'), findsOneWidget);
 
-      expect(find.byIcon(Icons.shopping_cart_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.restaurant), findsOneWidget);
     });
 
     testWidgets('Exibe data completa incluindo o ano', (tester) async {
@@ -673,6 +680,198 @@ void main() {
       expect(descriptionWidget.maxLines, 2);
 
       expect(descriptionWidget.overflow, TextOverflow.ellipsis);
+
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('RecentTransactionsList - Identidade visual personalizada', () {
+    testWidgets('Exibe ícone personalizado de academia', (tester) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              category: 'Academia',
+              categoryIcon: 'fitness_center',
+              categoryColor: '#8B5CF6',
+            ),
+          ],
+        ),
+      );
+
+      expect(find.byIcon(Icons.fitness_center), findsOneWidget);
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.fitness_center)).color,
+        const Color(0xFF8B5CF6),
+      );
+    });
+
+    testWidgets('Exibe ícone personalizado de receita', (tester) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              category: 'Investimentos',
+              categoryIcon: 'trending_up',
+              categoryColor: '#14B8A6',
+              type: TransactionType.income,
+            ),
+          ],
+        ),
+      );
+
+      expect(find.byIcon(Icons.trending_up), findsOneWidget);
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.trending_up)).color,
+        const Color(0xFF14B8A6),
+      );
+    });
+
+    testWidgets('Utiliza ícone genérico para identificador desconhecido', (
+      tester,
+    ) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [createTransaction(categoryIcon: 'icone_inexistente')],
+        ),
+      );
+
+      expect(find.byIcon(Icons.category), findsOneWidget);
+    });
+
+    testWidgets('Utiliza cor cinza quando categoria está ausente', (
+      tester,
+    ) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            RecentTransaction(
+              id: 'unknown',
+              description: 'Transação sem categoria',
+              category: 'Categoria desconhecida',
+              amount: 100,
+              date: DateTime(2026, 12, 18),
+              type: TransactionType.expense,
+            ),
+          ],
+        ),
+      );
+
+      final icon = tester.widget<Icon>(find.byIcon(Icons.category));
+
+      expect(icon.color, const Color(0xFF94A3B8));
+    });
+
+    testWidgets('Preserva sinal e cor financeira das receitas', (tester) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              amount: 7500,
+              categoryIcon: 'wallet',
+              categoryColor: '#8B5CF6',
+              type: TransactionType.income,
+            ),
+          ],
+        ),
+      );
+
+      final amount = tester.widget<Text>(
+        find.text('+ ${CurrencyFormatter.format(7500)}'),
+      );
+
+      expect(amount.style?.color, AppColors.income);
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.wallet)).color,
+        const Color(0xFF8B5CF6),
+      );
+    });
+
+    testWidgets('Preserva sinal e cor financeira das despesas', (tester) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              amount: 400,
+              categoryIcon: 'pets',
+              categoryColor: '#10B981',
+            ),
+          ],
+        ),
+      );
+
+      final amount = tester.widget<Text>(
+        find.text('- ${CurrencyFormatter.format(400)}'),
+      );
+
+      expect(amount.style?.color, AppColors.expense);
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.pets)).color,
+        const Color(0xFF10B981),
+      );
+    });
+
+    testWidgets('Preserva identidade visual de categoria renomeada', (
+      tester,
+    ) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              category: 'Minha categoria personalizada',
+              categoryIcon: 'flight',
+              categoryColor: '#F59E0B',
+            ),
+          ],
+        ),
+      );
+
+      expect(
+        find.text('Minha categoria personalizada • 18/12/2026'),
+        findsOneWidget,
+      );
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.flight)).color,
+        const Color(0xFFF59E0B),
+      );
+    });
+
+    testWidgets('Exibe identidade visual em tela compacta escura', (
+      tester,
+    ) async {
+      await loadWidget(
+        tester,
+        RecentTransactionsList(
+          transactions: [
+            createTransaction(
+              category: 'Tecnologia',
+              categoryIcon: 'computer',
+              categoryColor: '#6366F1',
+            ),
+          ],
+        ),
+        width: 320,
+        brightness: Brightness.dark,
+      );
+
+      expect(find.byIcon(Icons.computer), findsOneWidget);
+
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.computer)).color,
+        const Color(0xFF6366F1),
+      );
 
       expect(tester.takeException(), isNull);
     });

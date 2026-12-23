@@ -12,6 +12,7 @@ class MainScaffold extends ConsumerWidget {
   static const _routes = [
     '/',
     '/transactions',
+    '/categories',
     '/reports',
     '/goals',
     '/budgets',
@@ -21,6 +22,7 @@ class MainScaffold extends ConsumerWidget {
   static const _labels = [
     'Início',
     'Transações',
+    'Categorias',
     'Relatórios',
     'Metas',
     'Orçamentos',
@@ -30,11 +32,16 @@ class MainScaffold extends ConsumerWidget {
   static const _icons = [
     Icons.dashboard_outlined,
     Icons.swap_horiz_rounded,
+    Icons.category_outlined,
     Icons.pie_chart_outline,
     Icons.flag_outlined,
     Icons.account_balance_wallet_outlined,
     Icons.settings_outlined,
   ];
+
+  static const _mobileRoutes = ['/', '/transactions', '/reports', '/goals'];
+
+  static const _moreRoutes = ['/categories', '/budgets', '/settings'];
 
   int _getSelectedIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
@@ -44,19 +51,104 @@ class MainScaffold extends ConsumerWidget {
     return index == -1 ? 0 : index;
   }
 
+  int _getMobileSelectedIndex(BuildContext context) {
+    final location = GoRouterState.of(context).uri.path;
+
+    final index = _mobileRoutes.indexOf(location);
+
+    if (index != -1) {
+      return index;
+    }
+
+    if (_moreRoutes.contains(location)) {
+      return _mobileRoutes.length;
+    }
+
+    return 0;
+  }
+
   void _navigate(BuildContext context, int index) {
     context.go(_routes[index]);
+  }
+
+  Future<void> _showMoreMenu(BuildContext context) async {
+    final currentLocation = GoRouterState.of(context).uri.path;
+
+    final selectedRoute = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      'Mais opções',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  for (final route in _moreRoutes)
+                    ListTile(
+                      key: ValueKey('more-menu-$route'),
+                      leading: Icon(_icons[_routes.indexOf(route)]),
+                      title: Text(_labels[_routes.indexOf(route)]),
+                      selected: currentLocation == route,
+                      trailing: currentLocation == route
+                          ? const Icon(Icons.check)
+                          : const Icon(Icons.chevron_right),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      onTap: () {
+                        Navigator.of(sheetContext).pop(route);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!context.mounted || selectedRoute == null) {
+      return;
+    }
+
+    context.go(selectedRoute);
+  }
+
+  void _navigateMobile(BuildContext context, int index) {
+    if (index == _mobileRoutes.length) {
+      _showMoreMenu(context);
+      return;
+    }
+
+    context.go(_mobileRoutes[index]);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedIndex = _getSelectedIndex(context);
 
+    final mobileSelectedIndex = _getMobileSelectedIndex(context);
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 800;
+
         final isExtended = constraints.maxWidth >= 1100;
 
         return Scaffold(
@@ -83,6 +175,7 @@ class MainScaffold extends ConsumerWidget {
               if (isDesktop) ...[
                 NavigationRail(
                   extended: isExtended,
+                  scrollable: true,
                   selectedIndex: selectedIndex,
                   onDestinationSelected: (index) {
                     _navigate(context, index);
@@ -128,19 +221,23 @@ class MainScaffold extends ConsumerWidget {
           bottomNavigationBar: isDesktop
               ? null
               : NavigationBar(
-                  selectedIndex: selectedIndex,
+                  selectedIndex: mobileSelectedIndex,
                   labelBehavior:
                       NavigationDestinationLabelBehavior.onlyShowSelected,
                   onDestinationSelected: (index) {
-                    _navigate(context, index);
+                    _navigateMobile(context, index);
                   },
-                  destinations: List.generate(
-                    _routes.length,
-                    (index) => NavigationDestination(
-                      icon: Icon(_icons[index]),
-                      label: _labels[index],
+                  destinations: [
+                    for (final route in _mobileRoutes)
+                      NavigationDestination(
+                        icon: Icon(_icons[_routes.indexOf(route)]),
+                        label: _labels[_routes.indexOf(route)],
+                      ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.more_horiz),
+                      label: 'Mais',
                     ),
-                  ),
+                  ],
                 ),
         );
       },

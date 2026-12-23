@@ -7,6 +7,8 @@ class RecentTransaction {
   final double amount;
   final DateTime date;
   final TransactionType type;
+  final String categoryIcon;
+  final String categoryColor;
 
   const RecentTransaction({
     required this.id,
@@ -15,6 +17,8 @@ class RecentTransaction {
     required this.amount,
     required this.date,
     required this.type,
+    this.categoryIcon = 'category',
+    this.categoryColor = '#94A3B8',
   });
 
   bool get isIncome => type == TransactionType.income;

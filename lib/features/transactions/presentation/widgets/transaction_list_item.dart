@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../categories/domain/models/financial_category.dart';
+import '../../../categories/presentation/utils/category_catalog.dart';
 import '../../domain/models/financial_transaction.dart';
 
 class TransactionListItem extends StatelessWidget {
@@ -20,64 +21,13 @@ class TransactionListItem extends StatelessWidget {
   });
 
   Color _categoryColor() {
-    final value = category?.color;
-
-    if (value != null) {
-      final normalized = value.replaceFirst('#', '');
-
-      if (normalized.length == 6) {
-        final parsed = int.tryParse(normalized, radix: 16);
-
-        if (parsed != null) {
-          return Color(0xFF000000 | parsed);
-        }
-      }
-    }
-
-    return transaction.isIncome ? AppColors.income : AppColors.expense;
+    return CategoryCatalog.colorFor(category?.color ?? '#94A3B8');
   }
 
   IconData _categoryIcon() {
-    switch (category?.icon) {
-      case 'wallet':
-        return Icons.account_balance_wallet_outlined;
-      case 'work':
-        return Icons.work_outline;
-      case 'trending_up':
-        return Icons.trending_up;
-      case 'shopping_bag':
-        return Icons.shopping_bag_outlined;
-      case 'card_giftcard':
-        return Icons.card_giftcard;
-      case 'add_circle':
-        return Icons.add_circle_outline;
-      case 'home':
-        return Icons.home_outlined;
-      case 'restaurant':
-        return Icons.restaurant;
-      case 'directions_car':
-        return Icons.directions_car_outlined;
-      case 'favorite':
-        return Icons.favorite_border;
-      case 'school':
-        return Icons.school_outlined;
-      case 'sports_esports':
-        return Icons.sports_esports_outlined;
-      case 'shopping_cart':
-        return Icons.shopping_cart_outlined;
-      case 'subscriptions':
-        return Icons.subscriptions_outlined;
-      case 'receipt_long':
-        return Icons.receipt_long_outlined;
-      case 'account_balance':
-        return Icons.account_balance_outlined;
-      case 'flight':
-        return Icons.flight;
-      case 'remove_circle':
-        return Icons.remove_circle_outline;
-      default:
-        return Icons.category_outlined;
-    }
+    return CategoryCatalog.iconFor(
+      category?.icon ?? CategoryCatalog.defaultIcon,
+    );
   }
 
   @override

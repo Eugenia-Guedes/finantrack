@@ -380,4 +380,149 @@ void main() {
       );
     });
   });
+
+  group('DashboardCalculator - Identidade visual das categorias', () {
+    test('Propaga nome ícone e cor de uma categoria de despesa', () {
+      final result = calculate([createTransaction()]);
+
+      final transaction = result.recentTransactions.single;
+
+      expect(transaction.category, 'Alimentação');
+      expect(transaction.categoryIcon, 'restaurant');
+      expect(transaction.categoryColor, '#3B82F6');
+      expect(transaction.amount, 100);
+      expect(transaction.isExpense, isTrue);
+    });
+
+    test('Propaga identidade visual de uma categoria de receita', () {
+      final result = calculate([
+        createTransaction(
+          categoryId: 'salary',
+          amountInCents: 750000,
+          type: TransactionType.income,
+        ),
+      ]);
+
+      final transaction = result.recentTransactions.single;
+
+      expect(transaction.category, 'Salário');
+      expect(transaction.categoryIcon, 'wallet');
+      expect(transaction.categoryColor, '#10B981');
+      expect(transaction.amount, 7500);
+      expect(transaction.isIncome, isTrue);
+    });
+
+    test('Utiliza identidade visual padrão para categoria desconhecida', () {
+      final result = calculate([
+        createTransaction(categoryId: 'unknown-category'),
+      ]);
+
+      final transaction = result.recentTransactions.single;
+
+      expect(transaction.category, 'Categoria desconhecida');
+      expect(transaction.categoryIcon, 'category');
+      expect(transaction.categoryColor, '#94A3B8');
+    });
+
+    test('Reflete alterações de nome ícone e cor da categoria', () {
+      final transactions = [createTransaction()];
+
+      final before = calculate(transactions);
+
+      const updatedCategory = FinancialCategory(
+        id: 'food',
+        userId: userId,
+        name: 'Restaurantes',
+        type: TransactionType.expense,
+        icon: 'restaurant_menu',
+        color: '#8B5CF6',
+      );
+
+      final after = calculate(
+        transactions,
+        customCategories: [updatedCategory],
+      );
+
+      expect(before.recentTransactions.single.category, 'Alimentação');
+
+      final updated = after.recentTransactions.single;
+
+      expect(updated.category, 'Restaurantes');
+      expect(updated.categoryIcon, 'restaurant_menu');
+      expect(updated.categoryColor, '#8B5CF6');
+
+      expect(after.categoryExpenses.single.name, 'Restaurantes');
+      expect(after.categoryExpenses.single.colorValue, 0xFF8B5CF6);
+    });
+
+    test('Personalização não altera resultados financeiros', () {
+      final transactions = [
+        createTransaction(
+          id: 'income-001',
+          categoryId: 'salary',
+          amountInCents: 750000,
+          type: TransactionType.income,
+        ),
+        createTransaction(id: 'expense-001', amountInCents: 40000),
+      ];
+
+      final before = calculate(transactions);
+
+      const updatedCategory = FinancialCategory(
+        id: 'food',
+        userId: userId,
+        name: 'Refeições',
+        type: TransactionType.expense,
+        icon: 'restaurant',
+        color: '#8B5CF6',
+      );
+
+      final after = calculate(
+        transactions,
+        customCategories: [categories.first, updatedCategory],
+      );
+
+      expect(after.summary.totalIncome, before.summary.totalIncome);
+      expect(after.summary.totalExpenses, before.summary.totalExpenses);
+      expect(after.summary.balance, before.summary.balance);
+      expect(after.summary.monthlyBalance, before.summary.monthlyBalance);
+      expect(after.summary.savingsRate, before.summary.savingsRate);
+
+      expect(
+        after.categoryExpenses.single.amount,
+        before.categoryExpenses.single.amount,
+      );
+
+      for (var index = 0; index < before.monthlyBalances.length; index++) {
+        expect(
+          after.monthlyBalances[index].income,
+          before.monthlyBalances[index].income,
+        );
+
+        expect(
+          after.monthlyBalances[index].expenses,
+          before.monthlyBalances[index].expenses,
+        );
+      }
+    });
+
+    test('Categorias diferentes mantêm suas identidades individuais', () {
+      final result = calculate([
+        createTransaction(id: 'food-001', categoryId: 'food'),
+        createTransaction(id: 'transport-001', categoryId: 'transport'),
+      ]);
+
+      final transactions = {
+        for (final transaction in result.recentTransactions)
+          transaction.id: transaction,
+      };
+
+      expect(transactions['food-001']!.categoryIcon, 'restaurant');
+      expect(transactions['food-001']!.categoryColor, '#3B82F6');
+
+      expect(transactions['transport-001']!.categoryIcon, 'directions_car');
+
+      expect(transactions['transport-001']!.categoryColor, '#F59E0B');
+    });
+  });
 }
